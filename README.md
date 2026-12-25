@@ -28,6 +28,41 @@
   <a href="https://trendshift.io/repositories/17514?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-17514" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/17514/monthly?language=C%2B%2B" alt="kunkundi%2Fcrossdesk | Trendshift" width="250" height="55"/></a>
 </p>
 
+---
+
+<div align="center">
+
+### 📱 Added in this fork: Android Host Mode
+
+[![Android Host](https://img.shields.io/badge/Android-Host%20Mode-3DDC84?style=flat&logo=android&logoColor=white)](#android-host-mode)
+[![No Root](https://img.shields.io/badge/Root-Not%20Required-blue?style=flat)](#android-host-mode)
+[![Signaling](https://img.shields.io/badge/Connect-ID%20%2B%20Password-orange?style=flat)](#android-host-mode)
+
+**Let Android tablets be controlled remotely — ID + password over cloud signaling, no LAN, no root.**
+
+</div>
+
+<a id="android-host-mode"></a>
+
+#### Purpose
+
+Upstream CrossDesk's Android app could only act as a controller for PCs. This fork adds a **host (controlled) mode**: once enabled, the Android device gets a device ID and connection password, and another device can connect over cloud signaling to view the screen, inject touch input, transfer files, and talk two-way. Built for managing fleets of unattended industrial Android tablets.
+
+#### How it works
+
+| Part | Approach |
+|---|---|
+| Transport | Reuses CrossDesk's MiniRTC engine: signaling login (deviceId@password), WebRTC data channels, hardware H.264 — no rewrite |
+| Screen capture | MediaProjection with user consent; frames converted to NV12 for the encoder |
+| Input injection | AccessibilityService gestures (tap, swipe) + text injection — the only viable path for a regular app, no root |
+| Keep-alive | Boot autostart, watchdog alarm, accessibility revival anchor, OEM autostart shortcuts |
+| File transfer | Official FileBrowser protocol, receiving into `Downloads/CrossDesk` |
+| Audio | System sound via AudioPlaybackCapture, optional microphone, two-way voice |
+
+> **Known limits**: on Android 14+, screen capture must be re-authorized after reboot; accessibility injection is weaker than ADB event injection; sideloaded installs must unlock "restricted settings" before accessibility can be enabled.
+
+---
+
 ## Special Sponsors
 
 <table border="1">

@@ -28,6 +28,41 @@
   <a href="https://trendshift.io/repositories/17514?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-17514" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/17514/monthly?language=C%2B%2B" alt="kunkundi%2Fcrossdesk | Trendshift" width="250" height="55"/></a>
 </p>
 
+---
+
+<div align="center">
+
+### 📱 本 Fork 新增：安卓被控模式
+
+[![Android Host](https://img.shields.io/badge/Android-Host%20Mode-3DDC84?style=flat&logo=android&logoColor=white)](#android-host-mode)
+[![No Root](https://img.shields.io/badge/Root-Not%20Required-blue?style=flat)](#android-host-mode)
+[![Signaling](https://img.shields.io/badge/Connect-ID%20%2B%20Password-orange?style=flat)](#android-host-mode)
+
+**让安卓平板也能被远程控制 —— ID + 密码云端连接，不依赖局域网，无需 root。**
+
+</div>
+
+<a id="android-host-mode"></a>
+
+#### 主要作用
+
+原版 CrossDesk 的安卓端只能当主控端去控制电脑。本 fork 给它加上**被控模式**：安卓设备开启被控后生成设备 ID 和连接密码，另一台设备输入 ID + 密码即可通过云端信令连接，远程看屏、触控操作、传文件、双向语音。适合批量管理多台无人值守的安卓工业平板。
+
+#### 实现方法
+
+| 环节 | 方法 |
+|---|---|
+| 传输 | 复用 CrossDesk 的 MiniRTC 引擎：信令登录（设备 ID@密码）、WebRTC 数据通道、H.264 硬件编码，未推倒重来 |
+| 抓屏 | MediaProjection 录屏授权，帧转 NV12 送入编码器 |
+| 输入注入 | AccessibilityService 无障碍手势（点击、滑动）+ 文本注入，普通应用唯一可行路径，无需 root |
+| 保活 | 开机自启、看门狗闹钟、无障碍锚点复活、厂商自启动设置直达 |
+| 文件传输 | 官方 FileBrowser 协议，接收目录 `Downloads/CrossDesk` |
+| 语音 | 系统声 AudioPlaybackCapture 采集，麦克风可选，双向通话 |
+
+> **已知限制**：安卓 14+ 重启后投屏需重新授权；无障碍注入弱于 ADB 真事件注入；侧载安装需先解锁「受限设置」才能开启无障碍。
+
+---
+
 ## 特别赞助
 
 <table border="1">
