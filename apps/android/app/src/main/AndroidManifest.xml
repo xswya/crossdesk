@@ -48,15 +48,13 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-        <activity android:name=".HostActivity" android:exported="true"
+        <!-- Host panel is reached from MainActivity settings, not its own
+             launcher icon: two icons made first launch land on the panel
+             with no obvious way back. -->
+        <activity android:name=".HostActivity" android:exported="false"
             android:label="CrossDesk 被控"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
         <activity android:name=".MainActivity" android:exported="true"
             android:launchMode="singleTop"
             android:supportsPictureInPicture="true"

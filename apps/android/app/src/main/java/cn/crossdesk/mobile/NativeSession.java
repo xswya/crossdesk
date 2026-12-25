@@ -20,7 +20,16 @@ import javax.net.ssl.X509TrustManager;
 
 final class NativeSession implements AutoCloseable {
     static final int MAX_CLIPBOARD_BYTES = 128 * 1024;
-    static { System.loadLibrary("crossdesk_android"); }
+    // A failed load (wrong ABI, broken install) must surface as a clean
+    // connection failure, not an ExceptionInInitializerError crash the
+    // moment the user agrees to the privacy dialog or starts hosting.
+    static final boolean NATIVE_AVAILABLE;
+    static {
+        boolean available;
+        try { System.loadLibrary("crossdesk_android"); available = true; }
+        catch (Throwable error) { available = false; }
+        NATIVE_AVAILABLE = available;
+    }
     interface Listener {
         void status(String message);
         void connected();
@@ -101,6 +110,7 @@ final class NativeSession implements AutoCloseable {
     void start() {
         if (started || closed) return;
         started = true;
+        if (!NATIVE_AVAILABLE) { fail(L10n.tr("原生库加载失败，请重新安装应用")); return; }
         main.postDelayed(timeout, 40000);
         execute(() -> {
             try {
@@ -143,7 +153,7 @@ final class NativeSession implements AutoCloseable {
         RTC.execute(() -> {
             JSONObject info = null;
             try { info = new JSONObject(nTrustInfo(trustKey(app), deviceId.split("@", 2)[0])); }
-            catch (Exception ignored) { }
+            catch (Throwable ignored) { }
             JSONObject result = info;
             new Handler(Looper.getMainLooper()).post(() -> completed.accept(result));
         });
@@ -320,7 +330,7 @@ final class NativeSession implements AutoCloseable {
     void hostStop() { execute(() -> { if (handle != 0) nHostStop(handle); }); }
     /** Called directly from the capture thread; the native side throttles and drops. */
     boolean hostFrame(byte[] rgba, int width, int height, int stride) {
-        if (closed || handle == 0) return false;
+        if (!NATIVE_AVAILABLE || closed || handle == 0) return false;
         return nHostFrame(handle, rgba, width, height, stride);
     }
     void hostClipboard(String text) {
@@ -330,7 +340,7 @@ final class NativeSession implements AutoCloseable {
     }
     /** One 10 ms PCM frame (960 bytes, 48 kHz mono s16) from the capture thread. */
     boolean hostAudio(byte[] frame) {
-        if (closed || handle == 0 || frame == null || frame.length != 960) return false;
+        if (!NATIVE_AVAILABLE || closed || handle == 0 || frame == null || frame.length != 960) return false;
         return nHostAudio(handle, frame);
     }
     void hostFileDirectory(String directory) {
@@ -341,7 +351,7 @@ final class NativeSession implements AutoCloseable {
     }
     /** Drives the host file-transfer engine; call periodically while connected. */
     boolean hostPumpFiles() {
-        if (closed || handle == 0) return false;
+        if (!NATIVE_AVAILABLE || closed || handle == 0) return false;
         return nHostPumpFiles(handle);
     }
     @SuppressWarnings("unused") private void onHostAudio(byte[] pcm) {

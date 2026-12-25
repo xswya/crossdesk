@@ -49,6 +49,10 @@ public final class HostActivity extends Activity implements HostService.Observer
         root.addView(text("开启后，其他 CrossDesk 客户端可用「本机 ID + 连接密码」远程控制这台设备。" +
                 "连接经信令/中继服务器建立，不使用局域网直连。", 14, false));
 
+        Button close = button("关闭面板（返回）");
+        close.setOnClickListener(v -> finish());
+        root.addView(close);
+
         statusView = text("", 15, false);
         idView = text("", 17, true);
         accessibilityView = text("", 15, false);
@@ -85,13 +89,18 @@ public final class HostActivity extends Activity implements HostService.Observer
         root.addView(stop);
         Button accessibility = button("打开无障碍设置");
         accessibility.setOnClickListener(v ->
-                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+                safeStart(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         root.addView(accessibility);
         Button battery = button("忽略电池优化");
         battery.setOnClickListener(v -> {
+            // Some OEM ROMs have no activity for this action; an uncaught
+            // ActivityNotFoundException here crashed the panel on tap.
             Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                     Uri.parse("package:" + getPackageName()));
-            startActivity(intent);
+            if (!safeStart(intent)) {
+                safeStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+            }
         });
         root.addView(battery);
         Button autostart = button("厂商自启动设置（国产平板保活关键）");
@@ -191,7 +200,7 @@ public final class HostActivity extends Activity implements HostService.Observer
                 return;
             } catch (Exception ignored) { }
         }
-        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        safeStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:" + getPackageName())));
     }
 
@@ -212,7 +221,7 @@ public final class HostActivity extends Activity implements HostService.Observer
                 return;
             } catch (Exception ignored) { }
         }
-        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        safeStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:" + getPackageName())));
     }
 
@@ -228,7 +237,14 @@ public final class HostActivity extends Activity implements HostService.Observer
                 .putBoolean("hostMode", true)
                 .apply();
         Intent service = new Intent(this, HostService.class).setAction(HostService.ACTION_START);
-        startForegroundService(service);
+        try {
+            startForegroundService(service);
+        } catch (Exception error) {
+            android.widget.Toast.makeText(this,
+                    "被控服务启动失败：" + error.getClass().getSimpleName(),
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         if (!HostCaptureService.running) requestProjection();
         render();
     }
@@ -243,7 +259,27 @@ public final class HostActivity extends Activity implements HostService.Observer
     private void requestProjection() {
         MediaProjectionManager manager =
                 (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-        if (manager != null) startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_PROJECTION);
+        if (manager == null) return;
+        try {
+            startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_PROJECTION);
+        } catch (Exception error) {
+            android.widget.Toast.makeText(this,
+                    "无法打开投屏授权：" + error.getClass().getSimpleName(),
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Settings intents are not guaranteed to resolve on OEM ROMs. */
+    private boolean safeStart(Intent intent) {
+        try {
+            startActivity(intent);
+            return true;
+        } catch (Exception error) {
+            android.widget.Toast.makeText(this,
+                    "此设备无法打开该设置页，请在系统设置中手动操作",
+                    android.widget.Toast.LENGTH_LONG).show();
+            return false;
+        }
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {

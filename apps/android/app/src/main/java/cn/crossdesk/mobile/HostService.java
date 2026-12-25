@@ -104,11 +104,18 @@ public final class HostService extends Service implements NativeSession.Listener
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "crossdesk:host");
             wakeLock.acquire();
         }
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, buildNotification("正在连接服务器…"),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTIFICATION_ID, buildNotification("正在连接服务器…"));
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIFICATION_ID, buildNotification("正在连接服务器…"),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIFICATION_ID, buildNotification("正在连接服务器…"));
+            }
+        } catch (Exception error) {
+            // Background FGS restrictions (boot/watchdog revival on newer
+            // Android) must not crash the process; the watchdog retries.
+            runningFlag = false;
+            stopSelf();
         }
     }
 
