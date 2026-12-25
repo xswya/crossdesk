@@ -50,7 +50,14 @@ final class AppUpdateChecker {
         request = fetcher.fetch(data -> {
             if (!enabled || token != generation) return;
             request = null;
-            String result = data == null ? null : compare.apply(currentVersion, data);
+            String result;
+            try {
+                result = data == null ? null : compare.apply(currentVersion, data);
+            } catch (UnsatisfiedLinkError error) {
+                // Native library unavailable (wrong ABI / broken install):
+                // update check fails cleanly instead of crashing after consent.
+                result = null;
+            }
             if (result == null) {
                 status = Status.FAILED;
             } else {

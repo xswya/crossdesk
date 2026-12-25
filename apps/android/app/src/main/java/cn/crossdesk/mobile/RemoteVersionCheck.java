@@ -34,7 +34,8 @@ final class RemoteVersionCheck {
     void hostInfo(JSONObject info) {
         receivedHostInfo = true;
         Object value = info.opt("app_version");
-        version = value instanceof String && NativeSession.nValidAppVersion((String)value)
+        version = value instanceof String && NativeSession.NATIVE_AVAILABLE
+                && NativeSession.nValidAppVersion((String)value)
                 ? (String)value : "";
         check();
     }
@@ -49,7 +50,8 @@ final class RemoteVersionCheck {
         request = fetcher.fetch(data -> {
             if (generation != currentGeneration || !connected) return;
             request = null;
-            if (data != null && NativeSession.nHasAppUpdate(currentVersion, data)) notify.run();
+            if (data != null && NativeSession.NATIVE_AVAILABLE
+                    && NativeSession.nHasAppUpdate(currentVersion, data)) notify.run();
         });
     }
 
