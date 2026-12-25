@@ -1,0 +1,128 @@
+name: Emulator smoke
+
+# Java-only smoke test on an x86_64 emulator. The shipped APK is arm64-only
+# (native build), so this builds a debug APK without the native library:
+# first-launch privacy dialog, main UI and the host panel can open, and the
+# native-load failure after consent must degrade gracefully instead of
+# crashing. Screen capture / accessibility behaviour cannot be tested here.
+# Results (screenshots, UI dumps, logcat, OCR) are uploaded as an artifact
+# and force-pushed to the emulator-results branch for easy reading.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - mcp
+    paths:
+      - ".github/workflows/emulator-smoke.yml"
+      - ".github/scripts/emulator-smoke.sh"
+      - "apps/android/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: emulator-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Emulator smoke (Java-only APK)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          # generateNotices reads files from the minirtc submodule.
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Install tesseract OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-chi-sim
+
+      - name: Drop arm64 abiFilter for the x86_64 emulator (CI only)
+        run: |
+          sed -i '/abiFilters/d' apps/android/app/build.gradle
+          grep -n "abiFilters" apps/android/app/build.gradle && exit 1 || echo "abiFilters removed"
+
+      - name: Build Java-only debug APK (skip native build)
+        working-directory: apps/android
+        run: |
+          ./gradlew --no-daemon --stacktrace \
+            -PcrossdeskVersionCode=5 \
+            -PcrossdeskVersionName=1.7.7 \
+            :app:assembleDebug -x buildMiniRtc
+          ls -la app/build/outputs/apk/debug/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run emulator smoke script
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash .github/scripts/emulator-smoke.sh
+
+      - name: Upload smoke results artifact
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: emulator-smoke-results
+          path: emulator-results/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish results to emulator-results branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p emulator-results
+          if [ -z "$(ls -A emulator-results)" ]; then
+            echo "Smoke run produced no results (build or emulator failed before the script ran)." \
+              > emulator-results/summary.txt
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+              >> emulator-results/summary.txt
+          fi
+          cat > emulator-results/README.md << MD
+          # Emulator smoke results
+
+          - Source commit: ${{ github.sha }}
+          - Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          - APK: Java-only debug build (no native library), x86_64 emulator API 34.
+            Screen capture / accessibility behaviour is NOT covered here.
+
+          Files: summary.txt (step outcomes), 01-launch.png / 02-after-agree.png /
+          03-host.png (screenshots), ui-*.xml (UI dumps), logcat.txt, crash.txt
+          (FATAL EXCEPTION excerpt), ocr.txt (screenshot OCR).
+          MD
+          cd emulator-results
+          git init -q -b emulator-results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Emulator smoke results for ${{ github.sha }} (run ${{ github.run_id }})"
+          git push --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" \
+            HEAD:emulator-results
