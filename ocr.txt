@@ -1,0 +1,55 @@
+===== emulator-results/01-launch.png =====
+Privacy Policy
+
+Updated: October 15, 2026
+
+CrossDesk respects your privacy. This
+policy explains how information is
+processed when we provide remote
+desktop services and how you can
+manage consent, locally saved content
+and data requests. Please read this
+policy before using the software.
+
+1. Scope
+
+This policy applies to the CrossDesk
+desktop, iOS, Android and HarmonyOS
+
+Ihave read and agreed to the Privacy
+Policy
+
+Agree and continue
+
+Not now
+
+===== emulator-results/02-after-agree.png =====
+Connection failed ' clicktoty again 回 §G}
+
+Remote Desktop
+Device ID or   } comet |
+
+Recent connections
+
+©
+No connection record yet
+
+Upon successful connection, the nearest,
+remote device will be displayed here
+===== emulator-results/03-host.png =====
+HS)
+CrossDesk 被控模式
+
+关闭面板 GEE)
+服务状态: 未开启
+本机ID: (连接服务器后显示)
+无障碍; 未开启 (必须开启才能被控制)
+RR: 未启动(开启被控时授权)
+连接密码
+
+随机生成密码
+
+REAM 〈(主控端看到的名称)
+sdk_gphone64_x86_64
+
+开启被控

@@ -1,0 +1,37 @@
+== CrossDesk emulator smoke (Java-only APK, no native libs) ==
+date: 2026-12-25T07:04:27Z
+device: 14 / x86_64
+-- install --
+Performing Streamed Install
+Success
+-- launch MainActivity --
+Starting: Intent { cmp=cn.crossdesk.mobile/.MainActivity }
+process alive after launch: pid 2864
+-- consent dialog: tick checkbox, tap agree --
+tapping checkbox at 160 490
+tapping agree button at 160 548
+process alive after agree tap (native load is expected to fail gracefully, not crash): pid 2864
+-- launch HostActivity --
+Starting: Intent { cmp=cn.crossdesk.mobile/.HostActivity }
+process alive after HostActivity launch: pid 2864
+host panel close button '关闭面板（返回）' present in UI dump
+-- logcat --
+no FATAL EXCEPTION in logcat
+-- OCR --
+OCR written to ocr.txt
+== smoke done ==
+total 3232
+drwxr-xr-x  2 runner runner    4096 Dec 25 07:05 .
+drwxr-xr-x 12 runner runner    4096 Dec 25 07:04 ..
+-rw-r--r--  1 runner runner   44110 Dec 25 07:04 01-launch.png
+-rw-r--r--  1 runner runner   27454 Dec 25 07:04 02-after-agree.png
+-rw-r--r--  1 runner runner   61533 Dec 25 07:05 03-host.png
+-rw-r--r--  1 runner runner      29 Dec 25 07:05 crash.txt
+-rw-r--r--  1 runner runner      36 Dec 25 07:04 install.txt
+-rw-r--r--  1 runner runner 3107755 Dec 25 07:05 logcat.txt
+-rw-r--r--  1 runner runner    1093 Dec 25 07:05 ocr.txt
+-rw-r--r--  1 runner runner     782 Dec 25 07:05 summary.txt
+-rw-r--r--  1 runner runner    6792 Dec 25 07:04 ui-01-launch.xml
+-rw-r--r--  1 runner runner    6790 Dec 25 07:04 ui-01b-checked.xml
+-rw-r--r--  1 runner runner   11168 Dec 25 07:04 ui-02-after-agree.xml
+-rw-r--r--  1 runner runner    7106 Dec 25 07:05 ui-03-host.xml
