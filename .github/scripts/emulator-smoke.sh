@@ -69,20 +69,20 @@ dump_ui "$OUT/ui-01-launch.xml"
 alive "launch"
 
 log "-- consent dialog: tick checkbox, tap agree --"
-if xy="$(find_tap "$OUT/ui-01-launch.xml" "我已阅读")"; then
+if xy="$(find_tap "$OUT/ui-01-launch.xml" "I have read")" || xy="$(find_tap "$OUT/ui-01-launch.xml" "我已阅读")"; then
   log "tapping checkbox at $xy"
   adb shell input tap $xy
   sleep 2
   dump_ui "$OUT/ui-01b-checked.xml"
 else
-  log "checkbox '我已阅读' not found in UI dump; see ui-01-launch.xml"
+  log "checkbox 'I have read/我已阅读' not found in UI dump; see ui-01-launch.xml"
   cp "$OUT/ui-01-launch.xml" "$OUT/ui-01b-checked.xml"
 fi
-if xy="$(find_tap "$OUT/ui-01b-checked.xml" "同意并继续" "暂不同意")"; then
-  log "tapping '同意并继续' at $xy"
+if xy="$(find_tap "$OUT/ui-01b-checked.xml" "Agree and continue" "Not now")" || xy="$(find_tap "$OUT/ui-01b-checked.xml" "同意并继续" "暂不同意")"; then
+  log "tapping agree button at $xy"
   adb shell input tap $xy
 else
-  log "'同意并继续' not found in UI dump; not tapping blind coordinates"
+  log "agree button not found in UI dump; not tapping blind coordinates"
 fi
 sleep 6
 shot "$OUT/02-after-agree.png"
