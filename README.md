@@ -59,6 +59,29 @@ Upstream CrossDesk's Android app could only act as a controller for PCs. This fo
 | File transfer | Official FileBrowser protocol, receiving into `Downloads/CrossDesk` |
 | Audio | System sound via AudioPlaybackCapture, optional microphone, two-way voice |
 
+#### Build (Android host build)
+
+Requirements: JDK 17+, Android SDK Platform 36 / Build Tools 36.0.0, NDK `28.2.13676358`, Xmake 3.1.1+, Python 3.9+, Git, CMake. Builds `arm64-v8a` only; Android 8.0 (API 26)+.
+
+```bash
+git clone --recurse-submodules -b mcp https://github.com/xswya/crossdesk.git
+cd crossdesk/apps/android
+./gradlew :app:assembleDebug     # debug APK
+./gradlew :app:assembleRelease   # release APK (unsigned; sign it yourself)
+```
+
+Or build in the cloud with GitHub Actions: **Actions → Build Android → Run workflow** (branch `mcp`). The artifact is an unsigned APK; sign it with your own keystore (`zipalign` + `apksigner`) before installing. Updates must be signed with the same keystore as the installed build, or Android will refuse the upgrade.
+
+#### Usage (enable host mode)
+
+1. Install the APK on the Android device, open the app, and accept the privacy policy.
+2. Go to **Settings → This device as host → Host mode settings** to open the host panel.
+3. Grant what the panel asks for: **screen capture** (MediaProjection), **accessibility service** (sideloaded installs must first unlock it via Settings → Apps → CrossDesk → ⋮ → Allow restricted settings), ignore battery optimization, and OEM autostart (optional, for keep-alive).
+4. Tap **Start hosting**. The panel shows the **device ID** and **connection password** (random or custom).
+5. On another device (PC/mobile CrossDesk client), enter that ID + password to connect: view, touch, file transfer, voice. Received files land in `Downloads/CrossDesk`.
+
+> On Android 14+, screen-capture consent does not survive a reboot — re-authorize on the device. Lock screens can interrupt capture; for unattended use, disable the lock screen or keep the display on.
+
 > **Known limits**: on Android 14+, screen capture must be re-authorized after reboot; accessibility injection is weaker than ADB event injection; sideloaded installs must unlock "restricted settings" before accessibility can be enabled.
 
 ---

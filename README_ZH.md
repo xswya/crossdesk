@@ -59,6 +59,29 @@
 | 文件传输 | 官方 FileBrowser 协议，接收目录 `Downloads/CrossDesk` |
 | 语音 | 系统声 AudioPlaybackCapture 采集，麦克风可选，双向通话 |
 
+#### 编译（安卓被控版）
+
+环境：JDK 17+、Android SDK Platform 36 / Build Tools 36.0.0、NDK `28.2.13676358`、Xmake 3.1.1+、Python 3.9+、Git、CMake。仅构建 `arm64-v8a`，支持安卓 8.0（API 26）以上设备。
+
+```bash
+git clone --recurse-submodules -b mcp https://github.com/xswya/crossdesk.git
+cd crossdesk/apps/android
+./gradlew :app:assembleDebug     # 调试包
+./gradlew :app:assembleRelease   # 发布包（未签名，需自行签名）
+```
+
+也可以用 GitHub Actions 云端构建：仓库 **Actions → Build Android → Run workflow**（选 `mcp` 分支），产物为 unsigned APK，下载后用自己的 keystore 签名（`zipalign` + `apksigner`）即可安装。注意：更新包必须与旧包使用同一 keystore 签名，否则无法覆盖安装。
+
+#### 使用（开启被控）
+
+1. 在安卓设备上安装 APK，打开应用并同意隐私政策。
+2. 进入「设置 → 本机被控 → 被控模式设置」，打开被控面板。
+3. 按面板提示逐项授权：**投屏**（MediaProjection）、**无障碍服务**（侧载安装需先到「设置 → 应用 → CrossDesk → ⋮ → 允许受限设置」解锁）、忽略电池优化、厂商自启动（可选，保活用）。
+4. 点「开启被控」，面板显示**本机 ID** 和**连接密码**（可随机生成或自定义）。
+5. 在另一台设备（电脑/手机 CrossDesk 客户端）输入该 ID + 密码连接，即可看屏、触控、传文件、语音。接收的文件在 `Downloads/CrossDesk`。
+
+> 安卓 14+ 设备重启后投屏授权失效，需在设备上重新点一次授权；锁屏可能中断投屏，无人值守场景建议关闭锁屏或保持常亮。
+
 > **已知限制**：安卓 14+ 重启后投屏需重新授权；无障碍注入弱于 ADB 真事件注入；侧载安装需先解锁「受限设置」才能开启无障碍。
 
 ---
